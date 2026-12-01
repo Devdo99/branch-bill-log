@@ -1,0 +1,3 @@
+- [ ] Check whether Lovable Cloud is currently available.
+- [ ] Implement local cashier invoice drafts and retryable sync after Cloud returns.
+- [ ] Add offline-scope tests, verify the flow, and save the changes.
