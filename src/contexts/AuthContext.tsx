@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { cacheVerifiedCashierRole, clearVerifiedCashierIdentity, hasVerifiedCashierRole } from "@/lib/offlineCashierIdentity";
 
 type Role = "manager" | "kasir" | "admin" | null;
 
@@ -24,12 +25,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   const loadProfile = async (uid: string) => {
-    const [{ data: roleRow }, { data: profile }] = await Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
-      supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle(),
-    ]);
-    setRole((roleRow?.role as Role) ?? null);
-    setFullName(profile?.full_name ?? null);
+    try {
+      const [roleResult, profileResult] = await Promise.all([
+        supabase.from("user_roles").select("role").eq("user_id", uid).maybeSingle(),
+        supabase.from("profiles").select("full_name").eq("id", uid).maybeSingle(),
+      ]);
+      if (roleResult.error) {
+        setRole(hasVerifiedCashierRole(uid) ? "kasir" : null);
+        setFullName(profileResult.data?.full_name ?? null);
+        return;
+      }
+
+      const currentRole = (roleResult.data?.role as Role) ?? null;
+      setRole(currentRole);
+      setFullName(profileResult.data?.full_name ?? null);
+      if (currentRole === "kasir") cacheVerifiedCashierRole(uid);
+      else clearVerifiedCashierIdentity(uid);
+    } catch {
+      setRole(hasVerifiedCashierRole(uid) ? "kasir" : null);
+      setFullName(null);
+    }
   };
 
   useEffect(() => {
@@ -54,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    if (user) clearVerifiedCashierIdentity(user.id);
     sessionStorage.clear();
   };
 

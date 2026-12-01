@@ -4,6 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useBranch } from "@/contexts/BranchContext";
 import { Button } from "@/components/ui/button";
 import BrandLogo from "@/components/BrandLogo";
+import CashierDraftSync from "@/components/CashierDraftSync";
 import {
   Sidebar,
   SidebarContent,
@@ -293,6 +294,8 @@ export default function AppShell({ children, title }: Props) {
   });
 
   return (
+    <>
+    <CashierDraftSync />
     <SidebarProvider open={sidebarOpen} onOpenChange={(open) => {
       setSidebarOpen(open);
       localStorage.setItem("notaku.sidebarOpen", String(open));
@@ -408,5 +411,6 @@ export default function AppShell({ children, title }: Props) {
         </div>
       </SidebarInset>
     </SidebarProvider>
+    </>
   );
 }

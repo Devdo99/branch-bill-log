@@ -33,6 +33,10 @@ export function getVerifiedCashierBranch(userId: string): CachedCashierBranch | 
   }
 }
 
+export function clearVerifiedCashierBranch(userId: string): void {
+  try { localStorage.removeItem(branchKey(userId)); } catch { /* local fallback is optional */ }
+}
+
 export function clearVerifiedCashierIdentity(userId: string): void {
   try {
     localStorage.removeItem(roleKey(userId));

@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, ReactNode, useEffect } from "react";
 import { useAuth } from "./AuthContext";
 import { supabase } from "@/integrations/supabase/client";
+import { cacheVerifiedCashierBranch, clearVerifiedCashierBranch, getVerifiedCashierBranch } from "@/lib/offlineCashierIdentity";
 
 interface Branch { id: string; name: string }
 
@@ -46,18 +47,33 @@ export function BranchProvider({ children }: { children: ReactNode }) {
       setCashierBranch(null);
       return;
     }
-    (async () => {
+    let active = true;
+    const cachedBranch = getVerifiedCashierBranch(user.id);
+    if (cachedBranch) {
+      setCashierBranch(cachedBranch);
+      setActiveBranch(cachedBranch);
+    }
+
+    void (async () => {
       const { data } = await supabase
         .from("branch_users")
         .select("branch_id, branches(id, name)")
         .eq("user_id", user.id)
         .maybeSingle();
+      if (!active) return;
       const b = (data as any)?.branches;
       if (b) {
-        setCashierBranch({ id: b.id, name: b.name });
-        setActiveBranch({ id: b.id, name: b.name });
+        const branch = { id: b.id, name: b.name };
+        cacheVerifiedCashierBranch(user.id, branch);
+        setCashierBranch(branch);
+        setActiveBranch(branch);
+      } else {
+        clearVerifiedCashierBranch(user.id);
+        setCashierBranch(null);
       }
     })();
+
+    return () => { active = false; };
   }, [user, role]);
 
   // For admin: load assigned branches
